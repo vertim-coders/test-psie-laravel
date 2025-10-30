@@ -31,22 +31,19 @@ class JobController extends Controller
 
     public function store(StoreJobRequest $request)
     {
-        $this->authorize('create', Job::class);
-        $job = Job::create($request->validated());
-        return response()->json($job, 201);
+        // Authorize the creation of a new Job
+        //define create logic here
     }
 
     public function update(UpdateJobRequest $request, Job $job)
     {
-        $this->authorize('update', $job);
-        $job->update($request->validated());
-        return $job->fresh();
+        // Authorize the update of the Job
+        //define update logic here
     }
 
     public function destroy(Job $job)
     {
-        $this->authorize('delete', $job);
-        $job->delete();
-        return response()->noContent();
+        // Authorize the deletion of the Job
+        //define delete logic here
     }
 }

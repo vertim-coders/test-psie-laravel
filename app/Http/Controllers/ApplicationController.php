@@ -13,43 +13,27 @@ class ApplicationController extends Controller
     use AuthorizesRequests;
     public function store(StoreApplicationRequest $r, Job $job)
     {
-        $data = $r->validated();
-        $cvPath = null;
-
-        if ($r->hasFile('cv')) {
-            $cvPath = $r->file('cv')->store('cvs', 'public');
-        }
-
-        $app = Application::create([
-            'user_id' => $r->user()->id,
-            'job_id' => $job->id,
-            'cover_letter' => $data['cover_letter'] ?? null,
-            'cv_path' => $cvPath,
-            'status' => 'submitted',
-        ]);
-        return response()->json($app, 201);
+        // Check if the user has already applied for this job
+        // Create a new application for the job
+        // Return the created application
     }
 
     public function mine(Request $r)
     {
-        return Application::with('job')->where('user_id', $r->user()->id)->latest()->get();
+        // Retrieve applications for the authenticated user
+        // Return the list of applications
     }
 
     public function index(Request $r, Job $job)
     {
-        $this->authorize('view', $job); // admin via policy before()
-        $q = Application::where('job_id', $job->id)->with('user');
-        if ($status = $r->query('status')) {
-            $q->where('status', $status);
-        }
-        return $q->latest()->get();
+        // Retrieve applications for the specified job
+        // Return the list of applications
     }
 
     public function updateStatus(Request $r, Application $application)
     {
-        abort_unless($r->user()->role === 'admin', 403);
-        $data = $r->validate(['status' => 'required|in:submitted,reviewed,rejected']);
-        $application->update(['status' => $data['status']]);
-        return $application->fresh();
+        // Authorize the status update of the application
+        // Update the application's status
+        // Return the updated application
     }
 }
