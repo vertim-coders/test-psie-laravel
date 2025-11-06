@@ -2,14 +2,16 @@
 
 namespace App\Policies;
 
-use App\Models\Job;
 use App\Models\User;
+use App\Models\Job;
 
 class JobPolicy
 {
-    public function before(User $user)
+    public function before(User $user, $ability)
     {
-        if ($user->role === 'admin') return true;
+        if ($user->role === 'admin'){
+            return true;
+        }
     }
 
     public function create(User $user){ return false; }

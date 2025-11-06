@@ -18,4 +18,10 @@ class Job extends Model
         'salary_max',
         'published_at'
     ];
+
+    // Define relationship with Application model
+        public function applications()
+    {
+        return $this->hasMany(Application::class, 'job_id');
+    }
 }
