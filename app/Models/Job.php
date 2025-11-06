@@ -7,15 +7,18 @@ use Illuminate\Database\Eloquent\Model;
 
 class Job extends Model
 {
-    use HasFactory;
-    protected $table = 'job_offers';
     protected $fillable = [
-        'title',
+        'title', 
         'company',
-        'location',
-        'description',
+         'location', 
+         'description',
         'salary_min',
-        'salary_max',
-        'published_at'
+         'salary_max',
+          'published_at'
     ];
+
+    public function applications()
+    {
+        return $this->hasMany(Application::class);
+    }
 }

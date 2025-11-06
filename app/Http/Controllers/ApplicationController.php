@@ -2,38 +2,77 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Application;
+use App\Models\User;
 use App\Models\Job;
-use App\Http\Requests\StoreApplicationRequest;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use App\Models\Application;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 class ApplicationController extends Controller
 {
-    use AuthorizesRequests;
-    public function store(StoreApplicationRequest $r, Job $job)
+     // Liste des offres avec recherche et pagination
+ 
+    public function listJobs(Request $request)
     {
-        // Check if the user has already applied for this job
-        // Create a new application for the job
-        // Return the created application
+        $query = Job::query();
+
+        if ($request->has('search')) {
+            $search = $request->get('search');
+            $query->where('title', 'like', "%$search%")
+                ->orWhere('company', 'like', "%$search%")
+                ->orWhere('location', 'like', "%$search%");
+        }
+
+        $jobs = $query->orderByDesc('published_at')->paginate(10);
+
+        return response()->json($jobs);
     }
 
-    public function mine(Request $r)
+    // Afficher le détail d’une offre
+  
+    public function jobDetails($id)
     {
-        // Retrieve applications for the authenticated user
-        // Return the list of applications
+        $job = Job::findOrFail($id);
+        return response()->json($job);
     }
 
-    public function index(Request $r, Job $job)
+  
+     // Postuler à une offre 
+     
+    public function applyToJob(Request $request, $jobId)
     {
-        // Retrieve applications for the specified job
-        // Return the list of applications
+        $validated = $request->validate([
+            'cover_letter' => 'required|string',
+            'cv_path' => 'required|file|mimes:pdf|max:2048',
+        ]);
+
+        $job = Job::findOrFail($jobId);
+        $path = $request->file('cv')->store('cvs', 'public');
+
+        $application = Application::create([
+            'user_id' => Auth::id(),
+            'job_id' => $job->id,
+            'cover_letter' => $validated['cover_letter'],
+            'cv_path' => $path,
+            'status' => 'submitted',
+        ]);
+
+        return response()->json([
+            'message' => 'Candidature envoyée avec succès',
+            'application' => $application
+        ]);
     }
 
-    public function updateStatus(Request $r, Application $application)
+   // Historique du candidat
+  
+    public function myApplications()
     {
-        // Authorize the status update of the application
-        // Update the application's status
-        // Return the updated application
+        $applications = Application::where('user_id', Auth::id())
+            ->with('job')
+            ->get();
+
+        return response()->json($applications);
     }
 }

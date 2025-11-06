@@ -1,34 +1,104 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use Illuminate\Validation\ValidationException;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
+
 
 class AuthController extends Controller
 {
-    public function register(Request $r)
-    {
-        // Validate the incoming request data
-        // Create a new user
-        // Generate an API token for the user
-        // Return the user and token in the response
-    }
+    
+public function register(Request $request)
+{
+    try {
+        
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:6',
+            'role' => 'sometimes|in:admin,candidate', 
+        ]);
 
-    public function login(Request $r)
-    {
-        // Validate the incoming request data
-        // Attempt to find the user by email
-        // Verify the provided password
-        // Generate an API token for the user
-        // Return the user and token in the response
-    }
+       
+        $role = $validated['role'] ?? 'candidate';
 
-    public function logout(Request $r)
-    {
-        // Revoke the user's current API token
-        // Return a success response
+        
+        $user = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => $role,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Inscription réussie !',
+        ], 201);
+
+    } catch (ValidationException $e) {
+       
+        return response()->json([
+            'success' => false,
+            'errors' => $e->errors(),
+        ], 422);
     }
 }
+
+    // Login
+  public function login(Request $request)
+{
+    try {
+     
+        $validated = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|string',
+        ]);
+
+        
+        $user = User::where('email', $validated['email'])->first();
+
+        if (!$user || !Hash::check($validated['password'], $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Identifiants invalides'
+            ], 401);
+        }
+
+        
+        $token = $user->createToken('api_token')->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Connexion réussie !',
+            'token' => $token,
+        
+        ], 200);
+
+    } catch (ValidationException $e) {
+        return response()->json([
+            'success' => false,
+            'errors' => $e->errors()
+        ], 422);
+    }
+}
+
+
+
+    // Logout
+    public function logout(Request $request)
+    {
+    
+        $request->user()->tokens()->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Déconnexion réussie !'
+        ]);
+    }
+
+}
+
+
+
